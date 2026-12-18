@@ -4,6 +4,8 @@ defmodule Pigeon.FCM.Config do
   defstruct auth: nil,
             ping_period: 600_000,
             project_id: nil,
+            proxy: nil,
+            proxy_headers: [],
             uri: ~c"fcm.googleapis.com",
             port: 443
 
@@ -18,6 +20,8 @@ defmodule Pigeon.FCM.Config do
           auth: nil | auth(),
           ping_period: pos_integer(),
           project_id: nil | String.t(),
+          proxy: tuple | nil,
+          proxy_headers: [{String.t(), String.t()}],
           uri: String.t(),
           port: pos_integer()
         }
@@ -36,6 +40,8 @@ defmodule Pigeon.FCM.Config do
         ping_period: 600_000,
         port: 443,
         project_id: "example-project",
+        proxy: nil,
+        proxy_headers: [],
         uri: ~c"fcm.googleapis.com"
       }
   """
@@ -47,6 +53,8 @@ defmodule Pigeon.FCM.Config do
       ping_period: Map.get(opts, :ping_period, 600_000),
       port: Map.get(opts, :port, 443),
       project_id: opts[:project_id],
+      proxy: opts[:proxy],
+      proxy_headers: Map.get(opts, :proxy_headers, []),
       uri: Map.get(opts, :uri, ~c"fcm.googleapis.com")
     }
   end
@@ -68,11 +76,19 @@ defimpl Pigeon.Configurable, for: Pigeon.FCM.Config do
       max_frame_size: round(:math.pow(2, 24) - 1)
     ]
 
-    Mint.HTTP2.connect(:https, to_string(uri), port,
+    opts = [
+      protocols: [:http2],
       transport_opts: options,
       client_settings: client_settings
-    )
+    ]
+
+    Mint.HTTP.connect(:https, to_string(uri), port, put_proxy(opts, config))
   end
+
+  defp put_proxy(opts, %{proxy: nil}), do: opts
+
+  defp put_proxy(opts, %{proxy: proxy, proxy_headers: headers}),
+    do: [proxy: proxy, proxy_headers: headers] ++ opts
 
   def connect_socket_options(config) do
     opts =

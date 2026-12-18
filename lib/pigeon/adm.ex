@@ -24,7 +24,10 @@ defmodule Pigeon.ADM do
   config :your_app, YourApp.ADM,
     adapter: Pigeon.ADM,
     client_id: "your_oauth2_client_id_here",
-    client_secret: "your_oauth2_client_secret_here"
+    client_secret: "your_oauth2_client_secret_here",
+    # Optional, see the "Proxying" section of `Mint.HTTP`
+    proxy: {:http, "proxy.example.com", 3128, []},
+    proxy_headers: [{"proxy-authorization", "Basic ..."}]
   ```
 
   Add it to your supervision tree.
@@ -157,14 +160,21 @@ defmodule Pigeon.ADM do
   def init(opts) do
     config = %Config{
       client_id: Keyword.get(opts, :client_id),
-      client_secret: Keyword.get(opts, :client_secret)
+      client_secret: Keyword.get(opts, :client_secret),
+      proxy: Keyword.get(opts, :proxy),
+      proxy_headers: Keyword.get(opts, :proxy_headers, [])
     }
 
     Config.validate!(config)
 
     conn =
       Connection.new(__MODULE__, fn ->
-        Mint.HTTP.connect(:https, "api.amazon.com", 443)
+        opts =
+          if config.proxy,
+            do: [proxy: config.proxy, proxy_headers: config.proxy_headers],
+            else: []
+
+        Mint.HTTP.connect(:https, "api.amazon.com", 443, opts)
       end)
 
     {:ok,

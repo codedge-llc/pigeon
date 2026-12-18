@@ -5,6 +5,8 @@ defmodule Pigeon.APNS.Config do
             key: nil,
             port: 443,
             ping_period: 600_000,
+            proxy: nil,
+            proxy_headers: [],
             uri: nil
 
   @typedoc ~S"""
@@ -28,7 +30,9 @@ defmodule Pigeon.APNS.Config do
           key: binary | nil,
           uri: binary | nil,
           port: pos_integer,
-          ping_period: pos_integer
+          ping_period: pos_integer,
+          proxy: tuple | nil,
+          proxy_headers: [{String.t(), String.t()}]
         }
 
   @typedoc ~S"""
@@ -79,6 +83,8 @@ defmodule Pigeon.APNS.Config do
         key: "test/support/FakeAPNSKey.pem" |> File.read!() |> Pigeon.APNS.Config.decode_pem(),
         ping_period: 300000, 
         port: 2197,
+        proxy: nil,
+        proxy_headers: [],
         uri: "api.push.apple.com"
       }
   """
@@ -88,6 +94,8 @@ defmodule Pigeon.APNS.Config do
       key: opts |> Keyword.get(:key) |> decode_pem(),
       ping_period: Keyword.get(opts, :ping_period, 600_000),
       port: Keyword.get(opts, :port, 443),
+      proxy: Keyword.get(opts, :proxy),
+      proxy_headers: Keyword.get(opts, :proxy_headers, []),
       uri: Keyword.get(opts, :uri, ConfigParser.uri_for_mode(opts[:mode]))
     }
   end
@@ -125,11 +133,19 @@ defimpl Pigeon.Configurable, for: Pigeon.APNS.Config do
       max_frame_size: round(:math.pow(2, 24) - 1)
     ]
 
-    Mint.HTTP2.connect(:https, uri, port,
+    opts = [
+      protocols: [:http2],
       client_settings: client_settings,
       transport_opts: options
-    )
+    ]
+
+    Mint.HTTP.connect(:https, uri, port, put_proxy(opts, config))
   end
+
+  defp put_proxy(opts, %{proxy: nil}), do: opts
+
+  defp put_proxy(opts, %{proxy: proxy, proxy_headers: headers}),
+    do: [proxy: proxy, proxy_headers: headers] ++ opts
 
   defdelegate push_headers(config, notification, opts), to: Shared
 

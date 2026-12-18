@@ -127,6 +127,12 @@ defmodule Pigeon.APNS do
     running APNS connections alive. Defaults to 10 minutes.
   - `:port` - Push server port. Can be any value, but APNS only accepts
     `443` and `2197`.
+  - `:proxy` - HTTP proxy to connect through, e.g.
+    `{:http, "proxy.example.com", 3128, []}`. See the "Proxying" section of
+    `Mint.HTTP`. Defaults to `nil` (connect directly).
+  - `:proxy_headers` - Headers for the proxy, e.g.
+    `[{"proxy-authorization", "Basic " <> Base.encode64("user:pass")}]`.
+    Defaults to `[]`.
   - `:uri` - Push server uri. If set, overrides uri defined by `:mode`.
     Useful for test environments.
 
