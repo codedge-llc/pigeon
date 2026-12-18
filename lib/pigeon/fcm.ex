@@ -108,6 +108,14 @@ defmodule Pigeon.FCM do
   - `:ping_period` - Interval between server pings in milliseconds. Keeps idle
     connections alive. Defaults to 10 minutes.
   - `:port` - Push server port. Defaults to `443`.
+  - `:proxy` - HTTP proxy to connect through, e.g.
+    `{:http, "proxy.example.com", 3128, []}`. See the "Proxying" section of
+    `Mint.HTTP`. Defaults to `nil` (connect directly).
+  - `:proxy_headers` - Headers for the proxy, e.g.
+    `[{"proxy-authorization", "Basic " <> Base.encode64("user:pass")}]`.
+    Defaults to `[]`.
+    Goth fetches tokens with its own HTTP client, so give it the proxy
+    through its `:http_client` option.
   - `:uri` - Push server uri. Defaults to `fcm.googleapis.com`. Useful for test
     environments.
 

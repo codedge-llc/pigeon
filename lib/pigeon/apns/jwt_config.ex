@@ -5,6 +5,8 @@ defmodule Pigeon.APNS.JWTConfig do
             key_identifier: nil,
             ping_period: 600_000,
             port: 443,
+            proxy: nil,
+            proxy_headers: [],
             team_id: nil,
             uri: nil
 
@@ -35,7 +37,9 @@ defmodule Pigeon.APNS.JWTConfig do
           ping_period: pos_integer,
           key: binary | nil | {:error, term},
           key_identifier: binary | nil,
-          team_id: binary | nil
+          team_id: binary | nil,
+          proxy: tuple | nil,
+          proxy_headers: [{String.t(), String.t()}]
         }
 
   @typedoc ~S"""
@@ -83,7 +87,9 @@ defmodule Pigeon.APNS.JWTConfig do
         key_identifier: "ABC1234567",
         key: File.read!("test/support/FakeAPNSAuthKey.p8"),
         ping_period: 300000,
-        port: 2197
+        port: 2197,
+        proxy: nil,
+        proxy_headers: []
       }
   """
   def new(opts) when is_list(opts) do
@@ -91,6 +97,8 @@ defmodule Pigeon.APNS.JWTConfig do
       uri: Keyword.get(opts, :uri, ConfigParser.uri_for_mode(opts[:mode])),
       port: Keyword.get(opts, :port, 443),
       ping_period: Keyword.get(opts, :ping_period, 600_000),
+      proxy: Keyword.get(opts, :proxy),
+      proxy_headers: Keyword.get(opts, :proxy_headers, []),
       key: decode_key(opts[:key]),
       key_identifier: Keyword.get(opts, :key_identifier),
       team_id: Keyword.get(opts, :team_id)
@@ -130,11 +138,19 @@ defimpl Pigeon.Configurable, for: Pigeon.APNS.JWTConfig do
       max_frame_size: round(:math.pow(2, 24) - 1)
     ]
 
-    Mint.HTTP2.connect(:https, uri, port,
+    opts = [
+      protocols: [:http2],
       client_settings: client_settings,
       transport_opts: options
-    )
+    ]
+
+    Mint.HTTP.connect(:https, uri, port, put_proxy(opts, config))
   end
+
+  defp put_proxy(opts, %{proxy: nil}), do: opts
+
+  defp put_proxy(opts, %{proxy: proxy, proxy_headers: headers}),
+    do: [proxy: proxy, proxy_headers: headers] ++ opts
 
   @spec push_headers(JWTConfig.t(), Notification.t(), Keyword.t()) ::
           headers | no_return

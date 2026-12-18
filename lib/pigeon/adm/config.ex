@@ -1,11 +1,13 @@
 defmodule Pigeon.ADM.Config do
   @moduledoc false
 
-  defstruct client_id: nil, client_secret: nil
+  defstruct client_id: nil, client_secret: nil, proxy: nil, proxy_headers: []
 
   @type t :: %__MODULE__{
           client_id: String.t() | nil,
-          client_secret: String.t() | nil
+          client_secret: String.t() | nil,
+          proxy: tuple | nil,
+          proxy_headers: [{String.t(), String.t()}]
         }
 
   @doc ~S"""
@@ -19,14 +21,18 @@ defmodule Pigeon.ADM.Config do
       ...> )
       %Pigeon.ADM.Config{
         client_id: "amzn.client.id",
-        client_secret: "1234secret"
+        client_secret: "1234secret",
+        proxy: nil,
+        proxy_headers: []
       }
   """
   @spec new(Keyword.t() | atom) :: t
   def new(opts) when is_list(opts) do
     %__MODULE__{
       client_id: opts[:client_id],
-      client_secret: opts[:client_secret]
+      client_secret: opts[:client_secret],
+      proxy: opts[:proxy],
+      proxy_headers: Keyword.get(opts, :proxy_headers, [])
     }
   end
 

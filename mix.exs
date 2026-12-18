@@ -57,7 +57,7 @@ defmodule Pigeon.Mixfile do
       {:goth, "~> 1.4.3"},
       {:jason, "~> 1.0", optional: true},
       {:joken, "~> 2.1"},
-      {:mint, "~> 1.0"},
+      {:mint, "~> 1.10"},
       {:plug, "~> 1.14", only: [:dev, :test]}
     ]
   end
